@@ -1,0 +1,5 @@
+- insert:
+    - id: biliary-obstruction-main
+      name: "@xyb-community/biliary-obstruction-workbench"
+      config:
+        root: !!js dshHomePath('biliary-obstruction')

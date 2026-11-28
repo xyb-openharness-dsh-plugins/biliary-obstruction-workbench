@@ -1,0 +1,17 @@
+{
+  "packageName": "@xyb-community/biliary-obstruction-workbench",
+  "title": "黄疸/胆道梗阻患者工作台（小清胆宝 BiliObsPal）",
+  "repository": "https://github.com/xyb-openharness-dsh-plugins/biliary-obstruction-workbench",
+  "description": "跨病种并发症线 CX-013 黄疸/胆道梗阻患者工作台：Charcot 红旗提示、PTCD/ENBD 引流与支架台账、减黄趋势与瘙痒记录",
+  "slug": "biliary-obstruction-workbench",
+  "targetUsers": "胰胆肝肿瘤及胆道梗阻患者与照护者",
+  "scenario": "记录胆汁引流量与颜色、支架通畅期、TBIL/DBIL 减黄趋势与 Charcot 红旗预警",
+  "completion": "复诊或急诊时能清晰呈现引流液变化、支架周期与黄疸指标趋势",
+  "coreFlow": [
+    "首屏核查胆管炎红旗与引流液记录",
+    "追踪 TBIL/DBIL/ALP 减黄曲线与支架台账",
+    "复诊前导出胆道引流与减黄交接单"
+  ],
+  "layoutMode": "business-first",
+  "businessWidth": 0.65
+}

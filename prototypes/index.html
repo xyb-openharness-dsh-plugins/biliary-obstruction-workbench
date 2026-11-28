@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="healing-paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小清胆宝 BiliObsPal · 黄疸/胆道梗阻患者工作台（G2 交互原型基线）</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #5b6472;
+      --line: #e6dfd5;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .proto-banner {
+      background: #134e4a;
+      color: #f0fdfa;
+      font-size: 12px;
+      padding: 6px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: calc(100vh - 32px);
+    }
+    .side {
+      background: #f3efe8;
+      border-right: 1px solid var(--line);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .box label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select, input, textarea, button {
+      font: inherit;
+    }
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-btn {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: #99f6e4;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .content {
+      padding: 20px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .red-flag-card {
+      background: var(--danger-soft);
+      border: 1px solid #fca5a5;
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--danger);
+    }
+    .red-flag-card h3 {
+      margin: 0 0 6px 0;
+      font-size: 15px;
+    }
+    .red-flag-card p {
+      margin: 0;
+      font-size: 13px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .metric-card .k { font-size: 12px; color: var(--muted); }
+    .metric-card .v { font-size: 22px; font-weight: 700; margin: 4px 0; color: var(--accent); }
+    .metric-card .s { font-size: 12px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    th { background: #f8f5ef; font-weight: 600; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tag-dots {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-banner">
+    <span>小清胆宝 BiliObsPal · CX-013 黄疸/胆道梗阻工作台交互原型（0 患者访谈 · 0 临床审核）</span>
+    <span>完整多文件交互原型同步位于 prototypes/v0.1/index.html</span>
+  </div>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="brand">
+        <div class="brand-badge">胆</div>
+        <div>
+          <div class="brand-title">小清胆宝 BiliObsPal</div>
+          <div class="brand-sub">黄疸与胆道梗阻患者工作台</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <label for="demo-profile">切换演示患者档案</label>
+        <select id="demo-profile">
+          <option value="profile-a">吴振华（65岁男 · 肝门部胆管癌 Bismuth IIIa · PTCD 双通路减黄）</option>
+          <option value="profile-b">唐梅英（58岁女 · 胰头癌远端胆总管梗阻 · ERCP 全覆膜金属支架 FCSEMS）</option>
+        </select>
+      </div>
+
+      <nav class="nav-list" aria-label="原型导航">
+        <button type="button" class="nav-btn active" data-tab="overview">1. 看板与 Charcot 红旗</button>
+        <button type="button" class="nav-btn" data-tab="drainage">2. PTCD/ENBD 引流与支架台账</button>
+        <button type="button" class="nav-btn" data-tab="metrics">3. 9 大减黄指标与一图秀</button>
+        <button type="button" class="nav-btn" data-tab="settings">4. 全局设置与资料边界</button>
+      </nav>
+
+      <div class="box" style="margin-top:auto;font-size:12px;color:var(--muted);">
+        <strong>患者侧安全边界（ACG / ESGE / TG18）</strong>
+        <p style="margin:6px 0 0 0;">只记录 PTCD/ENBD 胆汁量与比色、支架置入日期与周期、TBIL/DBIL/ALP/GGT 减黄曲线、陶土样便与瘙痒睡眠干扰；不做处方剂量调整，严禁居家自行高压冲管或夹管。</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="top-row">
+        <div>
+          <h2 id="view-title" style="margin:0;font-size:20px;">首屏看板 · Charcot 三联征 / Reynolds 五联征急诊红旗与减黄总览</h2>
+          <div id="view-sub" style="font-size:13px;color:var(--muted);">当前档案：吴振华（肝门部胆管癌 Klatskin 瘤 Bismuth-Corlette IIIa 型 · 双侧 PTCD 减黄转内引流金属支架）</div>
+        </div>
+        <div>
+          <button type="button" class="btn" id="btn-open-settings" data-tab-jump="settings">⚙ 全局设置</button>
+          <a class="btn btn-accent" href="v0.1/index.html" style="text-decoration:none;margin-left:6px;">进入 v0.1 全量工作台</a>
+        </div>
+      </div>
+
+      <div class="red-flag-card">
+        <h3>急诊红旗预警（Charcot 夏科三联征 / Reynolds 雷诺五联征 · TG18 东京指南）</h3>
+        <p>如出现 ① 寒战高热（体温 ≥ 38.5℃）、② 右上腹剧痛、③ 黄疸或茶色尿迅速加深（Charcot 三联征），或伴随 ④ 血压下降/心率增快、⑤ 嗜睡/意识模糊（Reynolds 五联征），或 PTCD/ENBD 引流管突然断流、脱出、引流出鲜血/脓液，请立即拨打 120 或急诊解除胆道高压！严禁居家自行高压推注冲管或夹管。</p>
+      </div>
+
+      <section id="panel-overview">
+        <div class="grid-3" id="summary-cards"></div>
+      </section>
+
+      <section id="panel-drainage" hidden>
+        <div class="box">
+          <h3 style="margin-top:0;">PTCD / ENBD 外引流胆汁比色与胆道支架通畅期台账</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>引流/支架通路</th>
+                <th>24h 胆汁量</th>
+                <th>体外固定刻度</th>
+                <th>胆汁比色与通畅分级 (DRAIN_PATENCY_GRADE)</th>
+                <th>大便/尿色分级 (STOOL_URINE_COLOR_GRADE)</th>
+              </tr>
+            </thead>
+            <tbody id="drain-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-metrics" hidden>
+        <div class="box">
+          <h3 style="margin-top:0;">9 大随访分组（22 项指标 · 含 3 项 chartMode: 'dots' 离散散点）</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>分组</th>
+                <th>指标键</th>
+                <th>中文名</th>
+                <th>单位</th>
+                <th>图表模式</th>
+                <th>5 点纵向随访轨迹（2026-06 → 2026-11）</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-settings" hidden>
+        <div class="box">
+          <h3 style="margin-top:0;">全局设置与本机数据目录边界</h3>
+          <p style="font-size:13px;color:var(--muted);">本机 SQLite 文件：<code>biliary_obstruction_workbench.sqlite</code> · API 前缀：<code>/api/biliary-obstruction</code> · 私密笔记（<code>is_private=1</code>）物理隔离不进入 AI 上下文与导出件。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var DATA = {
+        'profile-a': {
+          title: '吴振华（65岁男 · 肝门部胆管癌 Klatskin 瘤 Bismuth-Corlette IIIa 型）',
+          cards: [
+            { k: '血清总胆红素 TBIL / 直接胆红素 DBIL', v: '318.0 → 19.2 μmol/L', s: 'DBIL 256.0 → 11.4 μmol/L（双通路 PTCD 减黄达标启动 TOPAZ-1 方案）' },
+            { k: 'PTCD 外引流与金属支架台账', v: '520 → 360 mL/24h', s: '2026-08 曾胆泥半堵管（160 mL/24h · 2级）回院低压冲洗恢复，11月转内引流 SEMS' },
+            { k: '陶土样便 & 胆汁淤积瘙痒睡眠分级', v: '3 级 → 0 级（离散点）', s: '灰白陶土便恢复正常黄褐色成型便；瘙痒 NRS 8分→0分，INR 1.52→1.01' }
+          ],
+          drains: [
+            ['2026-06-10', '双侧 PTCD 外引流 (8.5Fr)', '520 mL/24h', '15.0 cm', '0 级（墨绿转金黄清亮，通畅）', '3 级（典型灰白陶土样便 + 深浓茶色尿）'],
+            ['2026-07-08', '双侧 PTCD 外引流 (8.5Fr)', '480 mL/24h', '15.0 cm', '0 级（金黄色清亮，通畅）', '1 级（浅黄色便 + 淡黄尿）'],
+            ['2026-08-12', 'PTCD 胆泥半堵管 → 换 10Fr 内外引流', '160 mL/24h', '15.5 cm', '2 级（半堵管伴 38.2℃ 低热，回院DSA低压冲洗）', '2 级（灰黄便 + 浓茶尿）'],
+            ['2026-10-08', '10Fr 内外引流试夹管转内引流', '390 mL/24h', '15.0 cm', '0 级（内外引流通畅）', '0 级（正常黄褐色便 + 清亮尿）'],
+            ['2026-11-18', '双侧肝门部金属支架 SEMS 置入', '360 mL/24h', '15.0 cm', '0 级（支架完全通畅）', '0 级（正常黄褐色便 + 清亮尿）']
+          ]
+        },
+        'profile-b': {
+          title: '唐梅英（58岁女 · 胰头导管腺癌 cT3N1M0 压迫胆总管远端）',
+          cards: [
+            { k: '血清总胆红素 TBIL / 直接胆红素 DBIL', v: '196.0 → 14.2 μmol/L', s: '3.5周降至 28.4 μmol/L (<1.5×ULN)，满足伊立替康 UGT1A1 胆道排泄安全窗' },
+            { k: 'ERCP-ENBD 过渡与全覆膜金属支架 FCSEMS', v: '10mm × 60mm FCSEMS', s: 'ENBD 7Fr 过渡 5 天 (460 mL/24h) 后置入 FCSEMS，连续 5 个月 0 级完全通畅' },
+            { k: '陶土样便 & 胆汁淤积瘙痒睡眠分级', v: '2 级 → 0 级（离散点）', s: '灰黄便迅速恢复黄褐色；瘙痒 NRS 6分→0分，顺利完成 8 周期 mFOLFIRINOX' }
+          ],
+          drains: [
+            ['2026-06-16', 'ERCP 下 7Fr ENBD 鼻胆管引流过渡', '460 mL/24h', '55.0 cm', '0 级（金黄胆汁引流通畅）', '2 级（灰黄色便 + 浓茶色尿）'],
+            ['2026-07-14', '胆总管全覆膜金属支架 FCSEMS (10×60mm)', '420 mL/24h', '55.0 cm', '0 级（内引流完全通畅）', '0 级（正常黄褐色便 + 清亮尿）'],
+            ['2026-08-18', 'FCSEMS 留置满 2 个月复查', '410 mL/24h', '55.0 cm', '0 级（内引流完全通畅）', '0 级（正常黄褐色便 + 清亮尿）'],
+            ['2026-10-14', 'FCSEMS 留置满 4 个月（跨越90天提醒窗）', '400 mL/24h', '55.0 cm', '0 级（无胆泥堵塞及肿瘤长入）', '0 级（正常黄褐色便 + 清亮尿）'],
+            ['2026-11-20', 'FCSEMS 留置满 5 个月（术前评估）', '400 mL/24h', '55.0 cm', '0 级（支架完全通畅）', '0 级（正常黄褐色便 + 清亮尿）']
+          ]
+        }
+      };
+
+      var METRICS = [
+        ['1. 胆红素减黄动力学', 'TBIL / DBIL / IBIL', '总胆红素 / 直接 / 间接胆红素', 'μmol/L', 'curve', '吴: 318→58→82→26.4→19.2 | 唐: 196→28.4→17.6→15.0→14.2'],
+        ['2. 胆汁淤积酶学谱', 'ALP / GGT / TBA', '碱性磷酸酶 / GGT / 总胆汁酸', 'U/L · μmol/L', 'curve', '吴 ALP: 685→310→355→168→122 | 唐 ALP: 540→215→136→108→96'],
+        ['3. 陶土便与尿色轴', 'STOOL_URINE_COLOR_GRADE / URINE_BILIRUBIN_SCORE', '粪便陶土样与尿色分级 / 尿胆红素', '级 (0-3) / 分', 'dots (离散点)', '吴: 3级→1级→2级→0级→0级 | 唐: 2级→0级→0级→0级→0级'],
+        ['4. 引流胆汁与支架通畅', 'DAILY_BILE_OUTPUT / CATHETER_EXT_LENGTH / DRAIN_PATENCY_GRADE', '24h胆汁量 / 外露刻度 / 通畅度分级', 'mL/24h · cm · 级', 'dots (DRAIN_PATENCY_GRADE)', '吴: 0级→0级→2级(半堵)→0级→0级 | 唐: 全程 0级通畅'],
+        ['5. 胆管炎 Charcot 防线', 'BODY_TEMP / WBC / CRP', '最高体温 / 白细胞 / C-反应蛋白', '℃ · ×10⁹/L · mg/L', 'curve', '吴: 2026-08 半堵管时 T 38.2℃、CRP 46.0，冲洗换管后回落正常'],
+        ['6. 胆汁淤积瘙痒与睡眠', 'PRURITUS_NRS / PRURITUS_SLEEP_GRADE', '瘙痒 NRS / 睡眠干扰与抓痕分级', '分 (0-10) / 级 (0-3)', 'dots (PRURITUS_SLEEP_GRADE)', '吴: 3级→1级→2级→0级→0级 | 唐: 2级→0级→0级→0级→0级'],
+        ['7. 肝细胞损伤转氨酶', 'ALT / AST', '丙氨酸 / 天冬氨酸氨基转移酶', 'U/L', 'curve', '吴 ALT: 186→64→88→36→28 | 唐 ALT: 142→52→34→26→23'],
+        ['8. 维生素 K 凝血防线', 'INR_VALUE / PT_SEC', '国际标准化比值 INR / 凝血酶原时间', '比值 / s', 'curve', '吴 INR: 1.52(维K缺乏)→1.08→1.12→1.04→1.01 | 唐 INR: 1.24→1.05→0.99'],
+        ['9. 合成营养与胆汁肾病', 'ALB / SERUM_CREATININE', '血清白蛋白 / 血清肌酐', 'g/L / μmol/L', 'curve', '吴 ALB: 33.5→41.8 g/L, SCr: 108→75 μmol/L | 唐 ALB: 37.2→42.4 g/L']
+      ];
+
+      function render(pid) {
+        var d = DATA[pid] || DATA['profile-a'];
+        document.getElementById('view-sub').textContent = '当前档案：' + d.title;
+        document.getElementById('summary-cards').innerHTML = d.cards.map(function (c) {
+          return '<div class="metric-card"><div class="k">' + c.k + '</div><div class="v">' + c.v + '</div><div class="s">' + c.s + '</div></div>';
+        }).join('');
+        document.getElementById('drain-tbody').innerHTML = d.drains.map(function (r) {
+          return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td><b>' + r[2] + '</b></td><td>' + r[3] + '</td><td><span class="tag tag-dots">' + r[4] + '</span></td><td>' + r[5] + '</td></tr>';
+        }).join('');
+      }
+
+      document.getElementById('metrics-tbody').innerHTML = METRICS.map(function (m) {
+        var cls = m[4].indexOf('dots') >= 0 ? 'tag tag-dots' : 'tag';
+        return '<tr><td><b>' + m[0] + '</b></td><td><code>' + m[1] + '</code></td><td>' + m[2] + '</td><td>' + m[3] + '</td><td><span class="' + cls + '">' + m[4] + '</span></td><td>' + m[5] + '</td></tr>';
+      }).join('');
+
+      document.getElementById('demo-profile').addEventListener('change', function (e) {
+        render(e.target.value);
+      });
+
+      function switchTab(tab) {
+        ['overview', 'drainage', 'metrics', 'settings'].forEach(function (id) {
+          var el = document.getElementById('panel-' + id);
+          if (el) el.hidden = (id !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+        });
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+      document.getElementById('btn-open-settings').addEventListener('click', function () {
+        switchTab('settings');
+      });
+
+      render('profile-a');
+    })();
+  </script>
+</body>
+</html>

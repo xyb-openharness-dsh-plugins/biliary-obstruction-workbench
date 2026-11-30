@@ -203,8 +203,10 @@
       tgChol: tgChol,
       tgOrgan: tgOrgan,
       cpTotal: cpTotal,
+      cpParts: { bil: cpBil, alb: cpAlb, inr: cpInr, asc: cpAsc, enc: cpEnc },
       cpDetail: 'TBIL ' + cpBil + ' + ALB ' + cpAlb + ' + INR ' + cpInr + ' + 腹水 ' + cpAsc + ' + 脑病 ' + cpEnc,
       meld: meld,
+      meldParts: { tbilMg: tbilMg, inrClamped: inrClamped, crMg: crMg },
       meldDetail: 'TBIL ' + tbilMg.toFixed(1) + ' mg/dL · INR ' + inrClamped.toFixed(2) + ' · Cr ' + crMg.toFixed(2) + ' mg/dL'
     }
   }
@@ -894,65 +896,150 @@
     '</section>'
   }
 
-  function renderScoresUnified(prof) {
-    var draft = state.scoreDraft || defaultScoreInputs(prof)
+  function scoreNumPresent(v) {
+    return v != null && v !== '' && isFinite(Number(v))
+  }
+
+  function renderScoreVarRows(vars) {
+    return '<div class="score-vars">' + vars.map(function (v) {
+      var isMissing = v[1] == null
+      return '<div class="score-var' + (isMissing ? ' missing' : '') + '"><span>' + esc(v[0]) + '</span><b>' + (isMissing ? '待补' : esc(v[1])) + '</b></div>'
+    }).join('') + '</div>'
+  }
+
+  function renderScoreLiveArea(draft) {
     var sc = computeBiliaryScores(draft)
+    var hasTemp = scoreNumPresent(draft.bodyTempC)
+    var hasSbp = scoreNumPresent(draft.sbpMmhg)
+    var hasTbil = scoreNumPresent(draft.tbilUmol)
+    var hasInr = scoreNumPresent(draft.inr)
+    var hasAlb = scoreNumPresent(draft.albuminGl)
+    var hasCr = scoreNumPresent(draft.creatinineUmol)
+    var hasWbc = scoreNumPresent(draft.wbc)
+    var hasCrp = scoreNumPresent(draft.crp)
+
+    var tempVal = hasTemp ? Number(draft.bodyTempC) : null
+    var sbpVal = hasSbp ? Number(draft.sbpMmhg) : null
+    var tbilVal = hasTbil ? Number(draft.tbilUmol) : null
+    var inrVal = hasInr ? Number(draft.inr) : null
+    var albVal = hasAlb ? Number(draft.albuminGl) : null
+    var crVal = hasCr ? Number(draft.creatinineUmol) : null
+    var wbcVal = hasWbc ? Number(draft.wbc) : null
+    var crpVal = hasCrp ? Number(draft.crp) : null
+
+    var tgVars = [
+      ['体温 / 寒战', !hasTemp && !draft.chills ? null : ((hasTemp ? fmtNum(tempVal, 1) + '℃' : '未填体温') + ' · ' + (draft.chills ? '有寒战' : '无寒战') + ((tempVal >= 38.0 || draft.chills) ? ' (炎症+)' : ' (平稳)'))],
+      ['WBC / CRP 炎症', !hasWbc && !hasCrp ? null : ('WBC ' + (hasWbc ? fmtNum(wbcVal, 2) : '—') + ' · CRP ' + (hasCrp ? fmtNum(crpVal, 1) : '—') + ((wbcVal != null && (wbcVal < 4.0 || wbcVal > 10.0) || crpVal != null && crpVal >= 10.0) ? ' (异常)' : ' (正常)'))],
+      ['总胆红素 TBIL (≥34.2)', !hasTbil ? null : (fmtNum(tbilVal, 1) + ' μmol/L' + (tbilVal >= 34.2 ? ' (淤积+)' : ' (<34.2)'))],
+      ['右上腹痛', draft.ruqPain ? '有右上腹痛 (淤积+)' : '无'],
+      ['器官警示要素', (!hasSbp && !hasCr && !hasInr && !hasTemp && !hasWbc && !draft.mentalChanged) ? null : (sc.tgOrgan.length ? ('命中 ' + sc.tgOrgan.length + ' 项: ' + sc.tgOrgan.join('、')) : '无器官警示 (平稳)')]
+    ]
+
+    var cpVars = [
+      ['总胆红素 TBIL', !hasTbil ? null : (fmtNum(tbilVal, 1) + ' μmol/L (+' + sc.cpParts.bil + ' 分)')],
+      ['白蛋白 ALB', !hasAlb ? null : (fmtNum(albVal, 1) + ' g/L (+' + sc.cpParts.alb + ' 分)')],
+      ['凝血 INR', !hasInr ? null : (fmtNum(inrVal, 2) + ' (+' + sc.cpParts.inr + ' 分)')],
+      ['腹水（默认轻/无）', '无/控制 (+' + sc.cpParts.asc + ' 分)'],
+      ['肝性脑病 / 意识', (draft.mentalChanged ? '意识改变' : '清醒') + ' (+' + sc.cpParts.enc + ' 分)']
+    ]
+
+    var meldVars = [
+      ['总胆红素 TBIL', !hasTbil ? null : (fmtNum(tbilVal, 1) + ' μmol/L (' + sc.meldParts.tbilMg.toFixed(1) + ' mg/dL)')],
+      ['凝血 INR', !hasInr ? null : (fmtNum(inrVal, 2) + ' (折算 ' + sc.meldParts.inrClamped.toFixed(2) + ')')],
+      ['肌酐 Cr', !hasCr ? null : (fmtNum(crVal, 1) + ' μmol/L (' + sc.meldParts.crMg.toFixed(2) + ' mg/dL)')],
+      ['UNOS 对数基线', '3.78·ln(TBIL)+11.2·ln(INR)+9.57·ln(Cr)+6.43']
+    ]
+
+    var cardsHtml = '<div class="score-cards-grid">' +
+      '<div class="score-result-card">' +
+        '<div class="fc-head"><strong>TG18 急性胆管炎要素对照</strong><span class="tag ' + (sc.tgOrgan.length ? 'danger' : (sc.tgInflam.length ? 'warn' : 'ok')) + '">' + (sc.tgOrgan.length ? '含器官警示要素 ' + sc.tgOrgan.length + ' 项' : (sc.tgInflam.length ? '炎症要素 ' + sc.tgInflam.length + ' 项' : '当前平稳')) + '</span></div>' +
+        '<div class="score-big-num">' + (sc.tgInflam.length + sc.tgChol.length + sc.tgOrgan.length) + ' <small>项命中</small></div>' +
+        renderScoreVarRows(tgVars) +
+        '<small>仅作客观要素算术对照，不作临床诊断结论</small>' +
+      '</div>' +
+      '<div class="score-result-card">' +
+        '<div class="fc-head"><strong>Child-Pugh 肝功能积分对照</strong><span class="tag ' + (sc.cpTotal >= 10 ? 'danger' : (sc.cpTotal >= 7 ? 'warn' : 'ok')) + '">' + sc.cpTotal + ' 分</span></div>' +
+        '<div class="score-big-num">' + sc.cpTotal + ' <small>/ 15 分</small></div>' +
+        renderScoreVarRows(cpVars) +
+        '<small>仅作已录客观数值算术对照，供肝胆外科/介入医生参考</small>' +
+      '</div>' +
+      '<div class="score-result-card">' +
+        '<div class="fc-head"><strong>MELD 终末期肝病积分对照</strong><span class="tag ' + (sc.meld >= 20 ? 'danger' : (sc.meld >= 15 ? 'warn' : 'ok')) + '">' + sc.meld + ' 分</span></div>' +
+        '<div class="score-big-num">' + sc.meld + ' <small>分</small></div>' +
+        renderScoreVarRows(meldVars) +
+        '<small>按 UNOS 标准对数公式实时计算，与上表同源同步</small>' +
+      '</div>' +
+    '</div>'
+
+    var sharedRows = [
+      ['总胆红素 TBIL', '≥34.2 μmol/L (胆汁淤积)', '<34 (+1) / 34-51 (+2) / >51 (+3)', '3.78 × ln(TBIL mg/dL)', hasTbil ? fmtNum(tbilVal, 1) + ' μmol/L' : '待补'],
+      ['凝血 INR', '>1.5 (凝血警示)', '<1.7 (+1) / 1.7-2.3 (+2) / >2.3 (+3)', '11.2 × ln(INR)', hasInr ? fmtNum(inrVal, 2) : '待补'],
+      ['白蛋白 ALB', '—', '>35 (+1) / 28-35 (+2) / <28 (+3)', '—', hasAlb ? fmtNum(albVal, 1) + ' g/L' : '待补'],
+      ['肌酐 Cr', '>176.8 μmol/L (肾脏警示)', '—', '9.57 × ln(Cr mg/dL)', hasCr ? fmtNum(crVal, 1) + ' μmol/L' : '待补'],
+      ['体温 / 寒战', '≥38.0℃ 或寒战 (炎症)', '—', '—', (hasTemp ? fmtNum(tempVal, 1) + '℃' : '待补') + ' · ' + (draft.chills ? '有寒战' : '无寒战')],
+      ['WBC / CRP', 'WBC<4或>10 / CRP≥10', '—', '—', 'WBC ' + (hasWbc ? fmtNum(wbcVal, 2) : '待补') + ' / CRP ' + (hasCrp ? fmtNum(crpVal, 1) : '待补')],
+      ['收缩压 SBP / 腹痛', 'SBP<90 (警示) / 腹痛 (淤积)', '—', '—', (hasSbp ? fmtNum(sbpVal, 0) + ' mmHg' : '待补') + ' · ' + (draft.ruqPain ? '右上腹痛' : '无腹痛')],
+      ['意识状态', '意识改变 (神经警示)', '清醒 (+1) / 改变 (+3)', '—', draft.mentalChanged ? '嗜睡/模糊/淡漠' : '清醒']
+    ]
+
+    var tableHtml = '<section class="card" style="margin-top:14px">' +
+      '<div class="card-head"><div><h3>三套评分共享变量实时对照表</h3><p>同一份记录同步驱动 TG18 要素 · Child-Pugh · MELD。</p></div></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>变量</th><th>TG18 要素</th><th>Child-Pugh</th><th>MELD</th><th>当前输入值</th></tr></thead><tbody>' +
+      sharedRows.map(function (r) {
+        return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'
+      }).join('') +
+      '</tbody></table></div></section>'
+
+    return cardsHtml + tableHtml
+  }
+
+  function renderScoresUnified(prof) {
+    var dirty = Boolean(state.scoreDraft)
+    var draft = state.scoreDraft || defaultScoreInputs(prof)
     var modeTabs = '<div class="score-mode-tabs">' +
       '<button type="button" class="score-mode-btn' + (state.scoreMode === 'manual' ? ' active' : '') + '" data-action="set-score-mode" data-mode="manual">⌨️ 手工快速输入（实时算分）</button>' +
-      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'voice' ? ' active' : '') + '" data-action="set-score-mode" data-mode="voice">🎙️ 语音/一句话急诊后录入</button>' +
+      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'voice' ? ' active' : '') + '" data-action="set-score-mode" data-mode="voice">🎙️ 语音/一句话急诊后录入（写库）</button>' +
+      '<span id="score-live-badge" class="score-live-badge' + (dirty ? ' dirty' : '') + '">' + (dirty ? '⚡ 实时试算中（未保存）' : '✓ 已同步本机档案/SQLite') + '</span>' +
     '</div>'
 
     var voiceHtml = state.scoreMode === 'voice' ? (
       '<div class="score-voice-box">' +
-        '<textarea id="unified-voice-input" rows="3" placeholder="直接说或粘贴急诊化验/体征，例如：今天体温 38.6 度伴寒战、右上腹痛，收缩压 102，总胆红素 195，INR 1.35，白蛋白 32，肌酐 118，白细胞 13.4，CRP 56"></textarea>' +
-        '<div class="toolbar"><button type="button" class="btn-ghost" data-action="parse-voice-score">🎙️ 识别语音文本填入下方指标</button><small>识别后可核对下方数值，再点「保存并评分」写入 SQLite</small></div>' +
+        '<textarea id="unified-voice-input" rows="3" placeholder="直接说或粘贴急诊化验/体征，例如：今天体温 38.6 度伴寒战、右上腹痛，收缩压 102，总胆红素 195，INR 1.35，白蛋白 32，肌酐 118，白细胞 13.4，CRP 56">' + esc(state.voiceText || '') + '</textarea>' +
+        '<div class="toolbar">' +
+          '<button type="button" class="btn-primary" data-action="save-voice-score">保存并评分</button>' +
+          '<button type="button" class="btn-ghost" data-action="fill-voice-sample">填入急诊口述示例</button>' +
+          '<button type="button" class="btn-ghost" data-action="parse-voice-score">🎙️ 仅解析填入下方表单</button>' +
+          '<small>解析后直接写入 SQLite，并同步更新三套评分与 3D 指标卡</small>' +
+        '</div>' +
       '</div>'
     ) : ''
 
     var formHtml = '<form id="unified-score-form">' +
       '<div class="score-form-grid">' +
         '<label class="fld"><span>日期</span><input name="date" type="date" value="' + esc(draft.date || '') + '"></label>' +
-        '<label class="fld"><span>体温 (℃)</span><input name="bodyTempC" type="number" step="0.1" value="' + esc(draft.bodyTempC) + '"></label>' +
-        '<label class="fld"><span>收缩压 SBP (mmHg)</span><input name="sbpMmhg" type="number" step="1" value="' + esc(draft.sbpMmhg) + '"></label>' +
-        '<label class="fld"><span>总胆红素 TBIL (μmol/L)</span><input name="tbilUmol" type="number" step="0.1" value="' + esc(draft.tbilUmol) + '"></label>' +
-        '<label class="fld"><span>INR 凝血比值</span><input name="inr" type="number" step="0.01" value="' + esc(draft.inr) + '"></label>' +
-        '<label class="fld"><span>白蛋白 ALB (g/L)</span><input name="albuminGl" type="number" step="0.1" value="' + esc(draft.albuminGl) + '"></label>' +
-        '<label class="fld"><span>肌酐 Cr (μmol/L)</span><input name="creatinineUmol" type="number" step="0.1" value="' + esc(draft.creatinineUmol) + '"></label>' +
-        '<label class="fld"><span>白细胞 WBC (×10⁹/L)</span><input name="wbc" type="number" step="0.01" value="' + esc(draft.wbc) + '"></label>' +
-        '<label class="fld"><span>CRP (mg/L)</span><input name="crp" type="number" step="0.1" value="' + esc(draft.crp) + '"></label>' +
+        '<label class="fld"><span>体温 (℃)</span><input name="bodyTempC" type="number" step="0.1" value="' + (draft.bodyTempC == null ? '' : esc(draft.bodyTempC)) + '"></label>' +
+        '<label class="fld"><span>收缩压 SBP (mmHg)</span><input name="sbpMmhg" type="number" step="1" value="' + (draft.sbpMmhg == null ? '' : esc(draft.sbpMmhg)) + '"></label>' +
+        '<label class="fld"><span>总胆红素 TBIL (μmol/L)</span><input name="tbilUmol" type="number" step="0.1" value="' + (draft.tbilUmol == null ? '' : esc(draft.tbilUmol)) + '"></label>' +
+        '<label class="fld"><span>INR 凝血比值</span><input name="inr" type="number" step="0.01" value="' + (draft.inr == null ? '' : esc(draft.inr)) + '"></label>' +
+        '<label class="fld"><span>白蛋白 ALB (g/L)</span><input name="albuminGl" type="number" step="0.1" value="' + (draft.albuminGl == null ? '' : esc(draft.albuminGl)) + '"></label>' +
+        '<label class="fld"><span>肌酐 Cr (μmol/L)</span><input name="creatinineUmol" type="number" step="0.1" value="' + (draft.creatinineUmol == null ? '' : esc(draft.creatinineUmol)) + '"></label>' +
+        '<label class="fld"><span>白细胞 WBC (×10⁹/L)</span><input name="wbc" type="number" step="0.01" value="' + (draft.wbc == null ? '' : esc(draft.wbc)) + '"></label>' +
+        '<label class="fld"><span>CRP (mg/L)</span><input name="crp" type="number" step="0.1" value="' + (draft.crp == null ? '' : esc(draft.crp)) + '"></label>' +
         '<label class="fld"><span>寒战</span><select name="chills"><option value="0"' + (!draft.chills ? ' selected' : '') + '>无</option><option value="1"' + (draft.chills ? ' selected' : '') + '>有寒战</option></select></label>' +
         '<label class="fld"><span>右上腹痛</span><select name="ruqPain"><option value="0"' + (!draft.ruqPain ? ' selected' : '') + '>无</option><option value="1"' + (draft.ruqPain ? ' selected' : '') + '>右上腹痛</option></select></label>' +
         '<label class="fld"><span>意识改变</span><select name="mentalChanged"><option value="0"' + (!draft.mentalChanged ? ' selected' : '') + '>清醒</option><option value="1"' + (draft.mentalChanged ? ' selected' : '') + '>嗜睡/模糊/淡漠</option></select></label>' +
       '</div>' +
-      '<div class="toolbar"><button type="button" class="btn-primary" data-action="save-unified-score">保存并评分</button><small>同源数据一次写入 SQLite，同时刷新下方 3 套算术对照与看板 3D 指标卡</small></div>' +
+      '<div class="toolbar">' +
+        '<button type="button" class="btn-primary" data-action="save-unified-score">保存并评分</button>' +
+        '<button type="button" class="btn-ghost" data-action="reset-unified-score">恢复档案已存值</button>' +
+        '<small>修改上方任意字段，下方三套评分即时重算；点击保存写入 SQLite 并刷新看板 3D 指标卡</small>' +
+      '</div>' +
     '</form>'
 
-    var cardsHtml = '<div class="score-cards-grid">' +
-      '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>TG18 急性胆管炎要素对照</strong><span class="tag ' + (sc.tgOrgan.length ? 'danger' : (sc.tgInflam.length ? 'warn' : 'ok')) + '">' + (sc.tgOrgan.length ? '含器官警示要素 ' + sc.tgOrgan.length + ' 项' : (sc.tgInflam.length ? '炎症要素 ' + sc.tgInflam.length + ' 项' : '当前平稳')) + '</span></div>' +
-        '<div class="score-big-num">' + (sc.tgInflam.length + sc.tgChol.length + sc.tgOrgan.length) + ' <small>项命中</small></div>' +
-        '<small>炎症：' + esc(sc.tgInflam.join('、') || '无') + '</small>' +
-        '<small>胆汁淤积：' + esc(sc.tgChol.join('、') || '无') + '</small>' +
-        '<small>器官功能警示：' + esc(sc.tgOrgan.join('、') || '无') + '</small>' +
-      '</div>' +
-      '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>Child-Pugh 肝功能积分对照</strong><span class="tag ' + (sc.cpTotal >= 10 ? 'danger' : (sc.cpTotal >= 7 ? 'warn' : 'ok')) + '">' + sc.cpTotal + ' 分</span></div>' +
-        '<div class="score-big-num">' + sc.cpTotal + ' <small>/ 15 分</small></div>' +
-        '<small>构成：' + esc(sc.cpDetail) + '</small>' +
-        '<small>仅作已录客观数值算术对照，供肝胆外科/介入医生参考</small>' +
-      '</div>' +
-      '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>MELD 终末期肝病积分对照</strong><span class="tag ' + (sc.meld >= 20 ? 'danger' : (sc.meld >= 15 ? 'warn' : 'ok')) + '">' + sc.meld + ' 分</span></div>' +
-        '<div class="score-big-num">' + sc.meld + ' <small>分</small></div>' +
-        '<small>参数：' + esc(sc.meldDetail) + '</small>' +
-        '<small>按 UNOS 标准对数公式实时计算，与上表同源同步</small>' +
-      '</div>' +
-    '</div>'
-
     return '<section class="card">' +
-      '<div class="card-head"><div><h2>同源多评分统一工作台（TG18 要素 + Child-Pugh + MELD）</h2><p>急诊后通过语音或手工快速录入同一组化验与体征，点击「保存并评分」写入本机 SQLite 并同步更新全部评分与指标卡</p></div></div>' +
+      '<div class="card-head"><div><h2>同源多评分统一工作台（TG18 要素 + Child-Pugh + MELD）</h2><p>急诊后通过语音或手工快速录入同一组化验与体征，实时试算并点击「保存并评分」写入本机 SQLite</p></div></div>' +
       '<div class="score-unified-box">' + modeTabs + voiceHtml + formHtml + '</div>' +
-      cardsHtml +
+      '<div id="score-live-area">' + renderScoreLiveArea(draft) + '</div>' +
     '</section>'
   }
 
@@ -1409,42 +1496,36 @@
       }
       return
     }
-    if (act === 'set-score-mode') {
-      state.scoreMode = el.getAttribute('data-mode') || 'manual'
-      render()
-      return
+    function readOptNum(fd, key) {
+      var raw = fd.get(key)
+      if (raw == null || String(raw).trim() === '') return null
+      var n = Number(raw)
+      return isFinite(n) ? n : null
     }
-    if (act === 'parse-voice-score') {
-      var vtxt = ($('#unified-voice-input') && $('#unified-voice-input').value) || ''
-      if (!vtxt.trim()) { showToast('请先输入或粘贴语音识别文本'); return }
-      state.scoreDraft = parseVoiceToScoreInputs(vtxt, state.scoreDraft || defaultScoreInputs(prof))
-      render()
-      showToast('已识别语音指标并填入下方表单，请点击「保存并评分」入库')
-      return
-    }
-    if (act === 'save-unified-score') {
-      var formEl = $('#unified-score-form')
-      if (!formEl) return
+    function buildScoreInputsFromForm(formEl, sourceMode) {
       var fd = new FormData(formEl)
-      var inp = {
+      var mentalChanged = fd.get('mentalChanged') === '1'
+      return {
         date: fd.get('date') || today,
-        bodyTempC: Number(fd.get('bodyTempC')),
-        sbpMmhg: Number(fd.get('sbpMmhg')),
-        tbilUmol: Number(fd.get('tbilUmol')),
-        inr: Number(fd.get('inr')),
-        albuminGl: Number(fd.get('albuminGl')),
-        creatinineUmol: Number(fd.get('creatinineUmol')),
-        wbc: Number(fd.get('wbc')),
-        crp: Number(fd.get('crp')),
+        bodyTempC: readOptNum(fd, 'bodyTempC'),
+        sbpMmhg: readOptNum(fd, 'sbpMmhg'),
+        tbilUmol: readOptNum(fd, 'tbilUmol'),
+        inr: readOptNum(fd, 'inr'),
+        albuminGl: readOptNum(fd, 'albuminGl'),
+        creatinineUmol: readOptNum(fd, 'creatinineUmol'),
+        wbc: readOptNum(fd, 'wbc'),
+        crp: readOptNum(fd, 'crp'),
         chills: fd.get('chills') === '1',
         ruqPain: fd.get('ruqPain') === '1',
-        mentalChanged: fd.get('mentalChanged') === '1',
+        mentalChanged: mentalChanged,
         ascitesScore: 1,
-        encephScore: fd.get('mentalChanged') === '1' ? 3 : 1,
-        sourceMode: state.scoreMode
+        encephScore: mentalChanged ? 3 : 1,
+        sourceMode: sourceMode || state.scoreMode
       }
+    }
+    function commitUnifiedScore(inp) {
       prof.scoreInputs = inp
-      state.scoreDraft = inp
+      state.scoreDraft = null
       var labsToSave = [
         { metricKey: 'TBIL', value: inp.tbilUmol, unit: 'μmol/L' },
         { metricKey: 'INR_VALUE', value: inp.inr, unit: '' },
@@ -1455,7 +1536,7 @@
         { metricKey: 'CRP', value: inp.crp, unit: 'mg/L' }
       ]
       labsToSave.forEach(function (item) {
-        if (!isFinite(item.value)) return
+        if (item.value == null || !isFinite(item.value)) return
         prof.labs = (prof.labs || []).concat([{ metricKey: item.metricKey, date: inp.date, value: item.value, unit: item.unit, carePhase: '急诊/快速评分录入', method: inp.sourceMode === 'voice' ? '语音/一句话录入' : '手工快速录入', org: '患者自录' }])
       })
       var rfRec = { loggedOn: inp.date, bodyTempC: inp.bodyTempC, chillsRigorFlag: inp.chills, ruqPainFlag: inp.ruqPain, sbpMmhg: inp.sbpMmhg, wbcVal: inp.wbc, crpVal: inp.crp, mentalStatusNote: inp.mentalChanged ? '意识模糊/嗜睡' : '清醒平稳', redflagActionNote: '同源评分同步写入', org: '患者自录' }
@@ -1473,6 +1554,48 @@
       } else {
         showToast('已保存并完成 3 项同源评分')
       }
+    }
+    if (act === 'set-score-mode') {
+      state.scoreMode = el.getAttribute('data-mode') || 'manual'
+      render()
+      return
+    }
+    if (act === 'fill-voice-sample') {
+      var sampleText = '今天体温 38.6 度伴寒战、右上腹痛，收缩压 102，总胆红素 195，INR 1.35，白蛋白 32，肌酐 118，白细胞 13.4，CRP 56'
+      state.voiceText = sampleText
+      var voiceEl = $('#unified-voice-input')
+      if (voiceEl) voiceEl.value = sampleText
+      showToast('已填入急诊口述示例，可点击「保存并评分」直接入库')
+      return
+    }
+    if (act === 'parse-voice-score') {
+      var vtxt = ($('#unified-voice-input') && $('#unified-voice-input').value) || state.voiceText || ''
+      if (!vtxt.trim()) { showToast('请先输入或粘贴语音识别文本'); return }
+      state.voiceText = vtxt
+      state.scoreDraft = parseVoiceToScoreInputs(vtxt, state.scoreDraft || defaultScoreInputs(prof))
+      render()
+      showToast('已识别语音指标并填入下方表单，请点击「保存并评分」入库')
+      return
+    }
+    if (act === 'save-voice-score') {
+      var vtxtSave = ($('#unified-voice-input') && $('#unified-voice-input').value) || state.voiceText || ''
+      if (!vtxtSave.trim()) { showToast('请先输入或粘贴语音识别文本'); return }
+      state.voiceText = vtxtSave
+      var parsedInp = parseVoiceToScoreInputs(vtxtSave, state.scoreDraft || defaultScoreInputs(prof))
+      parsedInp.sourceMode = 'voice'
+      commitUnifiedScore(parsedInp)
+      return
+    }
+    if (act === 'save-unified-score') {
+      var formEl = $('#unified-score-form')
+      if (!formEl) return
+      commitUnifiedScore(buildScoreInputsFromForm(formEl, state.scoreMode))
+      return
+    }
+    if (act === 'reset-unified-score') {
+      state.scoreDraft = null
+      render()
+      showToast('已恢复档案已存值')
       return
     }
     if (act === 'draft-visit') { postDraftToAgent(buildVisitDraft(prof)); return }
@@ -1807,6 +1930,39 @@
       if (actBtn) { handleAction(actBtn.getAttribute('data-action'), actBtn); return }
     })
 
+    function syncUnifiedScoreLive(formEl) {
+      var fd = new FormData(formEl)
+      var prof = currentProfile()
+      var cur = Object.assign({}, state.scoreDraft || defaultScoreInputs(prof))
+      function optNum(key) {
+        var raw = fd.get(key)
+        if (raw == null || String(raw).trim() === '') return null
+        var n = Number(raw)
+        return isFinite(n) ? n : null
+      }
+      cur.date = fd.get('date') || cur.date
+      cur.bodyTempC = optNum('bodyTempC')
+      cur.sbpMmhg = optNum('sbpMmhg')
+      cur.tbilUmol = optNum('tbilUmol')
+      cur.inr = optNum('inr')
+      cur.albuminGl = optNum('albuminGl')
+      cur.creatinineUmol = optNum('creatinineUmol')
+      cur.wbc = optNum('wbc')
+      cur.crp = optNum('crp')
+      cur.chills = fd.get('chills') === '1'
+      cur.ruqPain = fd.get('ruqPain') === '1'
+      cur.mentalChanged = fd.get('mentalChanged') === '1'
+      cur.encephScore = cur.mentalChanged ? 3 : 1
+      state.scoreDraft = cur
+      var liveArea = $('#score-live-area')
+      if (liveArea) liveArea.innerHTML = renderScoreLiveArea(cur)
+      var badge = $('#score-live-badge')
+      if (badge) {
+        badge.className = 'score-live-badge dirty'
+        badge.textContent = '⚡ 实时试算中（未保存）'
+      }
+    }
+
     document.addEventListener('change', function (ev) {
       var t = ev.target
       if (t.id === 'profile-select') {
@@ -1814,6 +1970,8 @@
         var prof = currentProfile()
         state.sel = (prof.dashKeys && prof.dashKeys.length) ? prof.dashKeys.slice() : ['TBIL', 'BILE_DAILY_ML', 'STOOL_URINE_COLOR_GRADE', 'DRAIN_PATENCY_GRADE']
         state.pinnedPoint = null
+        state.scoreDraft = null
+        state.voiceText = ''
         render()
       } else if (t.id === 'chart-range') {
         state.range = t.value; render()
@@ -1827,30 +1985,18 @@
         render()
       } else if (t.id === 'trial-type') { state.trialPrefs.type = t.value; render()
       } else if (t.id === 'trial-region') { state.trialPrefs.region = t.value; render()
-      } else if (t.id === 'trial-subtype') { state.trialPrefs.subtype = t.value; render() }
+      } else if (t.id === 'trial-subtype') { state.trialPrefs.subtype = t.value; render()
+      } else {
+        var formEl = t.closest('#unified-score-form')
+        if (formEl) syncUnifiedScoreLive(formEl)
+      }
     })
 
     document.addEventListener('input', function (ev) {
       if (ev.target.id === 'trial-kw') { state.trialPrefs.keyword = ev.target.value; render() }
+      if (ev.target.id === 'unified-voice-input') { state.voiceText = ev.target.value }
       var formEl = ev.target.closest('#unified-score-form')
-      if (formEl) {
-        var fd = new FormData(formEl)
-        var prof = currentProfile()
-        var cur = state.scoreDraft || defaultScoreInputs(prof)
-        cur.date = fd.get('date') || cur.date
-        cur.bodyTempC = Number(fd.get('bodyTempC'))
-        cur.sbpMmhg = Number(fd.get('sbpMmhg'))
-        cur.tbilUmol = Number(fd.get('tbilUmol'))
-        cur.inr = Number(fd.get('inr'))
-        cur.albuminGl = Number(fd.get('albuminGl'))
-        cur.creatinineUmol = Number(fd.get('creatinineUmol'))
-        cur.wbc = Number(fd.get('wbc'))
-        cur.crp = Number(fd.get('crp'))
-        cur.chills = fd.get('chills') === '1'
-        cur.ruqPain = fd.get('ruqPain') === '1'
-        cur.mentalChanged = fd.get('mentalChanged') === '1'
-        state.scoreDraft = cur
-      }
+      if (formEl) syncUnifiedScoreLive(formEl)
     })
 
     document.addEventListener('dragstart', function (ev) {

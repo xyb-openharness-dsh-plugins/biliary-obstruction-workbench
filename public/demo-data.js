@@ -4,7 +4,133 @@
 ;(function (global) {
   'use strict'
 
-  var TODAY = '2026-11-28'
+  var TODAY = '2026-11-30'
+
+  var HOSPITAL_MODALITY_GROUPS = [
+    {
+      key: 'ercp',
+      label: 'ERCP 消化内镜支架组',
+      shortLabel: 'ERCP 组',
+      desc: '负责经口十二指肠乳头逆行插管、塑料支架（PS 2–3 月更换）与金属支架（SEMS）置入及术后胰腺炎（PEP）监测',
+      gatePrompt: '我已核实该院消化内镜中心具备 24 小时急诊 ERCP 胆道插管、支架更换及术后胰腺炎处置能力'
+    },
+    {
+      key: 'ptcd',
+      label: 'PTCD 介入置管与就近换管组',
+      shortLabel: 'PTCD 组',
+      desc: '负责经皮肝穿刺胆道外引流置管、意外脱管/堵管急诊重置、穿刺口感染处理及日常冲管换袋护理',
+      gatePrompt: '我已核实该院介入放射科/超声介入科具备 PTCD 经皮肝穿刺置管、脱管急诊复位及低压冲管能力'
+    },
+    {
+      key: 'eus_bd',
+      label: 'EUS-BD (CDS/HGS) 超声内镜介入组',
+      shortLabel: 'EUS-BD 组',
+      desc: '具备顶级超声内镜介入资质，负责 ERCP 失败或改道术后的 EUS-CDS（经十二指肠）与 EUS-HGS（经胃左肝管）打孔架桥引流',
+      gatePrompt: '我已核实该院确系具备 EUS-BD（EUS-CDS / EUS-HGS）超声内镜引导胆道引流资质与外科/介入兜底能力的高级内镜中心'
+    },
+    {
+      key: 'aosc_er',
+      label: 'AOSC 急性化脓性胆管炎抢救组',
+      shortLabel: 'AOSC 急诊组',
+      desc: '负责 Charcot 三联征 / Reynolds 五联征急诊绿色通道、液体复苏、广谱抗菌与紧急胆道减压（24h 值守）',
+      gatePrompt: '我已核实该院具备 24 小时急性胆管炎急诊抢救绿色通道、ICU 监护与紧急胆道减压条件'
+    }
+  ]
+
+  var DRAINAGE_MODALITIES = [
+    {
+      key: 'ERCP',
+      resourceGroup: 'ercp',
+      title: 'ERCP 经内镜逆行胰胆管造影（放支架）',
+      badge: '一线首选 · 体内引流',
+      subtitle: '走天然通道（十二指肠乳头）逆行插管置入塑料支架（PS）或金属支架（SEMS）',
+      pathAndPrinciple: '经口进镜，走天然通道（十二指肠乳头）逆行插管放支架',
+      tubeAndQol: '体内引流，无体外挂袋，日常起居不受限',
+      bileAndNutrition: '内引流，胆汁正常入肠，不影响消化吸收',
+      complications: '急性术后感染统计约 1%–3%，但恶性梗阻远期反复胆管炎高发；术后胰腺炎（PEP）最常见（约 9.7%）',
+      reintervention: '塑料支架通常 2–3 个月需更换；金属支架易被肿瘤长入再堵塞',
+      thresholdAndAccess: '成熟度最高，普及广，目前仍是一线首选',
+      whenConsider: '远端胆总管或部分肝门部梗阻、十二指肠乳头可正常到达且凝血功能允许时，多作为一线减黄路径讨论；塑料支架需在台账记录 90 天左右复评更换窗口。',
+      patientReminders: [
+        '术后 24–48 小时重点观察有无中上腹剧痛向腰背部放射（警惕术后胰腺炎 PEP）；',
+        '回家后仍需观察体温、大便颜色（是否重新变浅发白）和尿色（是否变深浓茶色）；',
+        '记录支架材质（塑料 PS / 全覆膜 FCSEMS / 未覆膜 USEMS）与计划复查日期，避免超期胆泥堵塞。'
+      ],
+      doctorQuestions: [
+        '本次置入的是塑料支架（PS）还是金属支架（SEMS），计划几个月后复查或更换？',
+        '若出现发热寒战或大便重新变白，是回本院消化内镜中心急诊还是先就近抗感染？'
+      ]
+    },
+    {
+      key: 'PTCD',
+      resourceGroup: 'ptcd',
+      title: 'PTCD 经皮肝穿刺胆道外引流（挂引流袋）',
+      badge: '快捷普及 · 体外引流',
+      subtitle: '经肋间皮肤穿刺进肝内胆管，留置体外引流管并连接引流袋',
+      pathAndPrinciple: '经右肋间皮肤穿刺进肝内胆管，留置体外引流管',
+      tubeAndQol: '体表挂引流袋，穿衣、洗澡、翻身睡觉极不便，且有牵拉痛和脱管风险',
+      bileAndNutrition: '外引流大量丢失胆汁，导致脂肪与脂溶性维生素吸收障碍、电解质紊乱、食欲差及体重明显下降',
+      complications: '穿刺口皮肤感染、逆行胆道感染、出血、胆漏；长期带管易堵管',
+      reintervention: '导管易滑脱、打折或堵塞，需频繁冲洗、定期换管',
+      thresholdAndAccess: '成熟度高、操作快捷，几乎所有综合医院介入科均可开展',
+      whenConsider: '肝门部高位复杂梗阻、ERCP 无法成功插管或急诊需要最快速度减压退黄时常见；后续部分患者可在条件允许时评估转为体内支架或对接吻合。',
+      patientReminders: [
+        '每日记录 24h 胆汁量（mL）、颜色及皮肤出口体外外露长度（cm），外露突然增加提示滑脱移位；',
+        '引流袋始终低于穿刺口平面防逆流，严禁居家自行高压推注冲管或擅自夹管；',
+        '长期外引流丢胆汁易低钾低钠及 VitK 缺乏，复查时留心电解质、INR 与体重变化。'
+      ],
+      doctorQuestions: [
+        '每日胆汁丢失较多时，是否需要按医嘱口服补充电解质、维生素 K 或评估能否夹管/转内引流？',
+        '导管堵管或意外脱出时，就近哪家医院介入科可以急诊复位或低压冲管？'
+      ]
+    },
+    {
+      key: 'EUS_CDS',
+      resourceGroup: 'eus_bd',
+      title: 'EUS-BD · EUS-CDS（经十二指肠胆总管吻合）',
+      badge: '体内架桥 · ERCP 失败替代',
+      subtitle: '超声内镜引导下经十二指肠球部穿刺肝外胆总管，直接“打孔架桥”放支架',
+      pathAndPrinciple: '经口进镜，超声引导下经十二指肠球部穿刺胆总管，直接“打孔架桥”放支架',
+      tubeAndQol: '体内引流，无体外挂袋，生活质量明显优于 PTCD',
+      bileAndNutrition: '内引流，胆汁直接入十二指肠，保留正常消化功能，不因丢胆汁消瘦',
+      complications: '整体不良事件约 10%–15%（胆漏、出血、支架移位）；不触碰胰管，几乎无胰腺炎；十二指肠胃肠液反流仍可能诱发胆管炎',
+      reintervention: '吻合口常避开原发肿瘤段，通畅期更长，再次干预率显著低于 ERCP',
+      thresholdAndAccess: '技术门槛极高，高度依赖顶级内镜中心和术者经验，目前主要作为 ERCP 失败后的优选替代',
+      whenConsider: '远端胆总管恶性梗阻、ERCP 乳头插管失败（如肿瘤侵犯十二指肠乳头）但十二指肠球部可进镜且胆总管明显扩张时，由顶级内镜中心团队评估。',
+      patientReminders: [
+        '虽无体外引流袋，但内支架仍有食物残渣/肠液反流引发胆管炎或支架移位风险；',
+        '若出现高热寒战、剧烈上腹痛或黑便，急诊接手时务必出示「EUS-CDS 十二指肠胆总管吻合支架」手术记录，避免普通医院误判解剖结构；',
+        '并非所有三甲医院都常规开展 EUS-CDS，应急医院需单独绑定具备 EUS-BD 经验的中心。'
+      ],
+      doctorQuestions: [
+        '我的梗阻位置与胆总管内径是否具备做 EUS-CDS 的解剖条件，还是更适合 EUS-HGS 或 PTCD？',
+        '万一术后出现支架堵塞或胆管炎，是否必须回原超声内镜中心处理？'
+      ]
+    },
+    {
+      key: 'EUS_HGS',
+      resourceGroup: 'eus_bd',
+      title: 'EUS-BD · EUS-HGS（经胃左肝内胆管吻合）',
+      badge: '体内架桥 · 肝门/改道适用',
+      subtitle: '超声内镜引导下经胃壁穿刺左肝内胆管（B2/B3 支），“打孔架桥”置入支架',
+      pathAndPrinciple: '经口进镜，超声引导下经胃壁穿刺左肝内胆管（B2/B3），直接“打孔架桥”放支架',
+      tubeAndQol: '体内引流，无体外挂袋，免除长期带袋痛苦，生活质量明显优于 PTCD',
+      bileAndNutrition: '内引流，胆汁直接入胃再入肠，保留正常消化功能，不因丢胆汁消瘦',
+      complications: '整体不良事件约 10%–15%（腹腔胆漏、出血、支架向胃腔或肝内移位）；不触碰胰管，几乎无胰腺炎；胃液反流仍可能诱发胆管炎',
+      reintervention: '吻合口完全避开胆总管与十二指肠肿瘤区，通畅期长，再次干预率显著低于 ERCP',
+      thresholdAndAccess: '技术门槛极高，需左肝内胆管明显扩张且高度依赖顶级超声内镜介入专家经验',
+      whenConsider: '肝门部梗阻、十二指肠狭窄无法进镜至球部、或既往胃大部切除/Roux-en-Y 改道术后无法做 ERCP 及 EUS-CDS 时，由顶级内镜中心团队评估。',
+      patientReminders: [
+        '术后早期需警惕突发剧烈上腹痛、腹肌紧张或发热（防范胆漏或支架向胃内/腹腔移位）；',
+        '务必将「EUS-HGS 经胃左肝管支架」规格卡随身或存入本台接手卡，急诊胃镜检查前须告知医生避开吻合支架；',
+        '饮食宜温软少渣、少量多餐，减少食物团块阻塞胃-肝吻合口支架。'
+      ],
+      doctorQuestions: [
+        '左肝管扩张程度是否足够安全实施 EUS-HGS，术后若需调架由哪位超声内镜专家团队接手？',
+        '饮食和抑酸护胃方面需要配合哪些注意事项以减少胃液反流性胆管炎？'
+      ]
+    }
+  ]
 
   var METRIC_GROUPS = [
     { key: 'bilirubin_reduction', title: '1. 胆红素减黄核心曲线' },
@@ -607,6 +733,64 @@
       hospitals: [
         { name: '示范肝胆中心', dept: '肝胆外科 / 介入科与消化内镜中心', contact: '胆道梗阻与支架随访门诊' }
       ],
+      emergencyHospitals: [
+        {
+          id: 'hosp-a-ercp-1',
+          rank: 1,
+          modalityGroup: 'ercp',
+          name: '示范肝胆中心 · 消化内镜中心',
+          dept: '消化内镜中心（ERCP 胆胰亚专科）',
+          doctor: '陈主任（ERCP 支架专家）',
+          phone: '010-8000-1120（内镜急诊台）',
+          address: '住院部 3 楼内镜介入中心（距家 25 分钟）',
+          greenChannel: '24h 急诊 ERCP 支架清理/更换绿色通道',
+          capabilities: ['ERCP 急诊插管与塑料/金属支架更换', '胆泥冲洗与取石', '术后胰腺炎 PEP 监护'],
+          capabilityVerified: true,
+          note: '2026-09-18 双 8.5Fr 塑料支架置入原操作团队，掌握完整造影与解剖路径'
+        },
+        {
+          id: 'hosp-a-ptcd-1',
+          rank: 2,
+          modalityGroup: 'ptcd',
+          name: '示范肝胆中心 · 介入放射科',
+          dept: '介入放射与超声介入病房',
+          doctor: '李主任（PTCD 置管与换管组）',
+          phone: '010-8000-1135（介入值班室）',
+          address: '医技楼 2 层介入导管室（距家 25 分钟）',
+          greenChannel: 'PTCD 脱管/堵管 2 小时急诊复位通道',
+          capabilities: ['PTCD 经皮肝穿刺置管与复位', '低压冲管疏通', '胆汁培养留样'],
+          capabilityVerified: true,
+          note: '曾于 2026-07-02 行右侧 PTCD 置管，熟悉肝门部 Bismuth IIIa 胆管走形'
+        },
+        {
+          id: 'hosp-a-eus-1',
+          rank: 3,
+          modalityGroup: 'eus_bd',
+          name: '国家消化内镜疑难转诊中心（协和/肿瘤合作基地）',
+          dept: '超声内镜微创介入中心（EUS-BD）',
+          doctor: '周教授团队（EUS-CDS / EUS-HGS）',
+          phone: '010-8000-2299（转诊专员）',
+          address: '中心院区内科楼 5 层（距家 45 分钟）',
+          greenChannel: 'ERCP 失败转 EUS-HGS/CDS 体内架桥会诊通道',
+          capabilities: ['EUS-HGS 经胃左肝管吻合', 'EUS-CDS 经十二指肠胆总管吻合', '外科与介入科双兜底'],
+          capabilityVerified: true,
+          note: '若后续双塑料支架失效且 ERCP 无法再通，作为 EUS-HGS 体内架桥备选转诊中心'
+        },
+        {
+          id: 'hosp-a-er-1',
+          rank: 4,
+          modalityGroup: 'aosc_er',
+          name: '示范肝胆中心 · 急诊抢救区',
+          dept: '急诊科 / 肝胆外科二线',
+          doctor: '急诊肝胆联合值班组',
+          phone: '120 / 010-8000-1199',
+          address: '急诊楼 1 层抢救室（距家 22 分钟）',
+          greenChannel: 'Charcot / Reynolds 五联征急诊抗感染与液体复苏通道',
+          capabilities: ['24h 双套血培养与广谱抗菌药', '去甲肾上腺素升压与 ICU 监护', '急诊床旁超声评估'],
+          capabilityVerified: true,
+          note: '突发 ≥38.0℃ 寒战 + 右上腹痛 + 低血压时第一顺位直奔急诊抢救区'
+        }
+      ],
       savedTrials: [
         { nctId: 'NCT04145219', recordId: 'CTGOV:NCT04145219', tierLabel: '字段都对得上', matchedCount: 3, checkedCount: 3, unknownCount: 1, statusNote: '登记状态，未核实' },
         { nctId: 'NCT03673865', recordId: 'CTGOV:NCT03673865', tierLabel: '字段都对得上', matchedCount: 3, checkedCount: 3, unknownCount: 1, statusNote: '登记状态，未核实' }
@@ -729,6 +913,50 @@
       hospitals: [
         { name: '示范肿瘤中心', dept: '胰腺外科 / 消化内镜中心', contact: '胆道支架与减黄随访团队' }
       ],
+      emergencyHospitals: [
+        {
+          id: 'hosp-b-ercp-1',
+          rank: 1,
+          modalityGroup: 'ercp',
+          name: '示范肿瘤中心 · 消化内镜中心',
+          dept: '胰腺外科与消化内镜联合团队',
+          doctor: '林主任（FCSEMS 金属支架团队）',
+          phone: '021-6000-3310',
+          address: '肿瘤中心 2 号楼 4 层内镜室（距家 20 分钟）',
+          greenChannel: '金属支架胆泥清理与急诊 ERCP 通道',
+          capabilities: ['FCSEMS 全覆膜金属支架清理/调整', 'ERCP 球囊取泥', '术后胰腺炎 PEP 预防处理'],
+          capabilityVerified: true,
+          note: '2026-07-22 置入 10×60mm FCSEMS 原操作团队'
+        },
+        {
+          id: 'hosp-b-eus-1',
+          rank: 2,
+          modalityGroup: 'eus_bd',
+          name: '示范肿瘤中心 · 超声内镜介入组',
+          dept: 'EUS-BD 胆道微创介入亚专科',
+          doctor: '王教授团队（EUS-CDS 专项）',
+          phone: '021-6000-3388',
+          address: '肿瘤中心 2 号楼 5 层（距家 20 分钟）',
+          greenChannel: '十二指肠受累 ERCP 受阻时 EUS-CDS 备选通道',
+          capabilities: ['EUS-CDS 经十二指肠球部穿刺胆总管支架', 'EUS-HGS 备选', '外科介入兜底'],
+          capabilityVerified: true,
+          note: '若胰头占位进展累及十二指肠乳头导致 ERCP 无法进镜时的首选体内引流备选'
+        },
+        {
+          id: 'hosp-b-ptcd-1',
+          rank: 3,
+          modalityGroup: 'ptcd',
+          name: '区人民医院 · 介入与急诊科',
+          dept: '介入放射科 / 急诊科',
+          doctor: '赵医生（就近应急介入值班）',
+          phone: '021-6000-5500',
+          address: '区中心医院急诊楼（距家 8 分钟）',
+          greenChannel: '突发高热黄疸就近急诊抗感染与紧急 PTCD 减压',
+          capabilities: ['PTCD 急诊穿刺外引流', '急诊血培养与广谱抗菌药', '转诊前生命体征稳定'],
+          capabilityVerified: true,
+          note: '离家仅 8 分钟，夜间突发高热寒战或休克征象时就近先稳住生命体征'
+        }
+      ],
       savedTrials: [
         { nctId: 'NCT04390269', recordId: 'CTGOV:NCT04390269', tierLabel: '字段都对得上', matchedCount: 3, checkedCount: 3, unknownCount: 1, statusNote: '登记状态，未核实' },
         { nctId: 'NCT04950127', recordId: 'CTGOV:NCT04950127', tierLabel: '字段都对得上', matchedCount: 3, checkedCount: 3, unknownCount: 1, statusNote: '登记状态，未核实' }
@@ -740,6 +968,8 @@
     TODAY: TODAY,
     METRIC_GROUPS: METRIC_GROUPS,
     METRIC_DEFS: METRIC_DEFS,
+    DRAINAGE_MODALITIES: DRAINAGE_MODALITIES,
+    HOSPITAL_MODALITY_GROUPS: HOSPITAL_MODALITY_GROUPS,
     TRIAL_SAMPLES: TRIAL_SAMPLES,
     profiles: profiles
   }

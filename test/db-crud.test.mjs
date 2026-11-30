@@ -36,6 +36,28 @@ test('SQLite 演示播种、建档、新增胆道梗阻记录与删档闭环', (
     const r5 = saveHospital(db, { profileKey: created.profileKey, name: '示范肝胆中心', dept: '肝胆外科 / 介入内镜门诊' })
     assert.equal(r5.ok, true)
 
+    const r6 = addRecord(db, {
+      kind: 'emergency_hospitals',
+      profileKey: created.profileKey,
+      payload: { list: [{ id: 'h1', rank: 1, modalityGroup: 'eus_bd', name: '超声内镜中心', dept: 'EUS-BD 团队', phone: '010-1234', capabilityVerified: true }] },
+    })
+    assert.equal(r6.ok, true)
+    const r7 = addRecord(db, {
+      kind: 'unified_score',
+      profileKey: created.profileKey,
+      payload: {
+        inputs: { date: '2026-11-30', tbilUmol: 188, inr: 1.32, albuminGl: 33, creatinineUmol: 112, bodyTempC: 38.5, sbpMmhg: 105, chills: true, ruqPain: true, mentalChanged: false },
+        labsToSave: [{ metricKey: 'TBIL', value: 188, unit: 'μmol/L' }, { metricKey: 'INR_VALUE', value: 1.32, unit: '' }],
+        redflagLog: { bodyTempC: 38.5, chillsRigorFlag: true, ruqPainFlag: true, sbpMmhg: 105 },
+      },
+    })
+    assert.equal(r7.ok, true)
+    const afterBoot = readBootstrap(db)
+    const createdProf = afterBoot.profiles.find((p) => p.id === created.profileKey)
+    assert.equal(createdProf.emergencyHospitals.length, 1)
+    assert.equal(createdProf.emergencyHospitals[0].modalityGroup, 'eus_bd')
+    assert.equal(createdProf.scoreInputs.tbilUmol, 188)
+
     const del = deleteSubject(db, created.profileKey)
     assert.equal(del.ok, true)
   } finally {
